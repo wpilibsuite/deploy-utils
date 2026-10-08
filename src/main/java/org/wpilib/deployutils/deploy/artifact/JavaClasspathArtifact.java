@@ -3,6 +3,7 @@ package org.wpilib.deployutils.deploy.artifact;
 import javax.inject.Inject;
 
 import org.gradle.api.artifacts.Configuration;
+import org.gradle.api.file.FileTree;
 import org.gradle.api.file.ProjectLayout;
 import org.gradle.api.provider.Property;
 import org.gradle.api.provider.Provider;
@@ -21,16 +22,26 @@ public class JavaClasspathArtifact extends FileTreeArtifact {
         dependsOn(configurationProperty);
         dependsOn(jarProperty);
 
-        ProjectLayout projectLayout = target.getProject().getLayout();
+        projectLayout = target.getProject().getLayout();
 
         getPreWorkerThread().add(cfg -> {
             if (!configurationProperty.isPresent() || !jarProperty.isPresent()) {
                 return;
             }
-            var fileTree = configurationProperty.get().resolve();
-            var files = projectLayout.files(fileTree).plus(jarProperty.get().getOutputs().getFiles());
-            getFiles().set(files.getAsFileTree());
+            getFiles().set(resolveFileTree());
         });
+    }
+
+    private final ProjectLayout projectLayout;
+
+    @Override
+    protected FileTree resolveFileTree() {
+        if (!configurationProperty.isPresent() || !jarProperty.isPresent()) {
+            return super.resolveFileTree();
+        }
+        var fileTree = configurationProperty.get().resolve();
+        var files = projectLayout.files(fileTree).plus(jarProperty.get().getOutputs().getFiles());
+        return files.getAsFileTree();
     }
 
     private final Property<Configuration> configurationProperty;

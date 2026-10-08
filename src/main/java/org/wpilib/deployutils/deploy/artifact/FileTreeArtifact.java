@@ -4,6 +4,7 @@ import java.io.File;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -12,6 +13,7 @@ import javax.inject.Inject;
 
 import org.gradle.api.file.FileTree;
 import org.gradle.api.provider.Property;
+import org.wpilib.deployutils.PathUtils;
 import org.wpilib.deployutils.deploy.cache.CacheMethod;
 import org.wpilib.deployutils.deploy.context.DeployContext;
 import org.wpilib.deployutils.deploy.target.RemoteTarget;
@@ -46,19 +48,52 @@ public class FileTreeArtifact extends AbstractArtifact implements CacheableArtif
         return cacheMethod;
     }
 
+    /**
+     * Gets the file tree to deploy, resolving it if it is normally set lazily.
+     *
+     * @return The file tree, or null if none is set.
+     */
+    protected FileTree resolveFileTree() {
+        return files.getOrNull();
+    }
+
+    // Collects regular files keyed by path relative to the tree root, and directories into mkdirs
+    private static void visitTree(FileTree tree, Map<String, File> f, Set<String> mkdirs) {
+        // TODO: we can probably use filevisit in dep root finding.
+        tree.visit(details -> {
+            if (details.isDirectory()) {
+                mkdirs.add(details.getPath());
+            } else {
+                f.put(details.getPath(), details.getFile());
+            }
+        });
+    }
+
+    @Override
+    public PlannedFiles getPlannedFiles() {
+        FileTree tree = resolveFileTree();
+        if (tree == null) {
+            return PlannedFiles.EMPTY;
+        }
+        Map<String, File> f = new HashMap<>();
+        visitTree(tree, f, new HashSet<>());
+
+        String remoteDir = getRemoteDirectory();
+        Map<String, File> planned = new LinkedHashMap<>();
+        for (Map.Entry<String, File> entry : f.entrySet()) {
+            planned.put(PathUtils.combine(remoteDir, entry.getKey()), entry.getValue());
+        }
+        // deleteOldFiles removes every existing file under the directory that is not redeployed
+        Set<String> cleaned = deleteOldFiles.getOrElse(false) ? Set.of(remoteDir) : Set.of();
+        return new PlannedFiles(planned, cleaned);
+    }
+
     @Override
     public void deploy(DeployContext context) {
         if (files.isPresent()) {
             Map<String, File> f = new HashMap<>();
             Set<String> mkdirs = new HashSet<>();
-            // TODO: we can probably use filevisit in dep root finding.
-            files.get().visit(details -> {
-                if (details.isDirectory()) {
-                    mkdirs.add(details.getPath());
-                } else {
-                    f.put(details.getPath(), details.getFile());
-                }
-            });
+            visitTree(files.get(), f, mkdirs);
 
             context.execute("mkdir -p " + String.join(" ", mkdirs));
 

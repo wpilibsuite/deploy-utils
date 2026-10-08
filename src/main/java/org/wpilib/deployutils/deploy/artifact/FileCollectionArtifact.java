@@ -1,7 +1,12 @@
 package org.wpilib.deployutils.deploy.artifact;
 
+import java.io.File;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 import org.gradle.api.file.FileCollection;
 import org.gradle.api.provider.Property;
+import org.wpilib.deployutils.PathUtils;
 import org.wpilib.deployutils.deploy.cache.CacheMethod;
 import org.wpilib.deployutils.deploy.context.DeployContext;
 import org.wpilib.deployutils.deploy.target.RemoteTarget;
@@ -29,6 +34,30 @@ public class FileCollectionArtifact extends AbstractArtifact implements Cacheabl
     @Override
     public Property<CacheMethod> getCacheMethod() {
         return cacheMethod;
+    }
+
+    /**
+     * Gets the files to deploy, resolving them if they are normally set lazily.
+     *
+     * @return The files, or null if none are set.
+     */
+    protected FileCollection resolveFiles() {
+        return files.getOrNull();
+    }
+
+    @Override
+    public PlannedFiles getPlannedFiles() {
+        FileCollection resolved = resolveFiles();
+        if (resolved == null) {
+            return PlannedFiles.EMPTY;
+        }
+        // DeployContext.put(Set) keys each file by its name in the working directory
+        String remoteDir = getRemoteDirectory();
+        Map<String, File> planned = new LinkedHashMap<>();
+        for (File f : resolved.getFiles()) {
+            planned.put(PathUtils.combine(remoteDir, f.getName()), f);
+        }
+        return PlannedFiles.of(planned);
     }
 
     @Override
