@@ -101,7 +101,7 @@ class PlannedFilesTest extends Specification {
     plan.files == deployAndRecord(artifact)
   }
 
-  def "JavaClasspathArtifact plan is available before preWorkerThread runs"() {
+  def "JavaClasspathArtifact plan matches deploy after preWorkerThread runs"() {
     given:
     project.pluginManager.apply('java')
     def cp = project.configurations.create('cp')
@@ -112,10 +112,8 @@ class PlannedFilesTest extends Specification {
       it.jar = project.tasks.jar
     }
 
-    expect:
-    !artifact.files.present
-
     when:
+    artifact.preWorkerThread.each { it.execute(artifact) }
     PlannedFiles plan = artifact.plannedFiles
 
     then:

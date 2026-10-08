@@ -1,7 +1,5 @@
 package org.wpilib.deployutils.deploy.artifact;
 
-import java.io.File;
-
 import javax.inject.Inject;
 
 import org.gradle.api.artifacts.Configuration;
@@ -25,7 +23,7 @@ public class MavenArtifact extends FileArtifact {
             if (!configuration.isPresent() || !dependency.isPresent()) {
                 return;
             }
-            getFile().set(resolveFile());
+            getFile().set(configuration.get().getSingleFile());
         });
     }
 
@@ -35,13 +33,5 @@ public class MavenArtifact extends FileArtifact {
 
     public Property<Configuration> getConfiguration() {
         return configuration;
-    }
-
-    @Override
-    protected File resolveFile() {
-        if (!configuration.isPresent() || !dependency.isPresent()) {
-            return super.resolveFile();
-        }
-        return configuration.get().getSingleFile();
     }
 }

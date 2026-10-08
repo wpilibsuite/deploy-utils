@@ -36,18 +36,9 @@ public class FileCollectionArtifact extends AbstractArtifact implements Cacheabl
         return cacheMethod;
     }
 
-    /**
-     * Gets the files to deploy, resolving them if they are normally set lazily.
-     *
-     * @return The files, or null if none are set.
-     */
-    protected FileCollection resolveFiles() {
-        return files.getOrNull();
-    }
-
     @Override
     public PlannedFiles getPlannedFiles() {
-        FileCollection resolved = resolveFiles();
+        FileCollection resolved = files.getOrNull();
         if (resolved == null) {
             return PlannedFiles.EMPTY;
         }

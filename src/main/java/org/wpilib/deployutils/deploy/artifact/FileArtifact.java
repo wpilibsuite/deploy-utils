@@ -42,18 +42,9 @@ public class FileArtifact extends AbstractArtifact implements CacheableArtifact 
         return cacheMethod;
     }
 
-    /**
-     * Gets the local file to deploy, resolving it if it is normally set lazily.
-     *
-     * @return The file, or null if none is set.
-     */
-    protected File resolveFile() {
-        return file.getOrNull();
-    }
-
     @Override
     public PlannedFiles getPlannedFiles() {
-        File f = resolveFile();
+        File f = file.getOrNull();
         if (f == null) {
             return PlannedFiles.EMPTY;
         }
