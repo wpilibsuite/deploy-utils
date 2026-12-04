@@ -8,6 +8,7 @@ import javax.inject.Inject;
 import org.gradle.api.Action;
 import org.gradle.api.provider.Property;
 import org.gradle.api.tasks.TaskProvider;
+import org.wpilib.deployutils.PathUtils;
 import org.wpilib.deployutils.deploy.context.DeployContext;
 import org.wpilib.deployutils.deploy.target.RemoteTarget;
 import org.wpilib.deployutils.deploy.target.location.DeployLocation;
@@ -106,6 +107,16 @@ public abstract class AbstractArtifact implements Artifact {
     @Override
     public Property<String> getDirectory() {
         return directory;
+    }
+
+    /**
+     * Gets the remote working directory this artifact deploys into. Matches the deploy context
+     * created by ArtifactDeployWorker: the target directory combined with this artifact's directory.
+     *
+     * @return The absolute remote directory.
+     */
+    protected String getRemoteDirectory() {
+        return PathUtils.combine(target.getDirectory(), directory.get());
     }
 
     @Override

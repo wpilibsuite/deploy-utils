@@ -44,6 +44,20 @@ public interface Artifact extends Named {
 
     void deploy(DeployContext context);
 
+    /**
+     * Gets the files this artifact will copy to the target, keyed by absolute remote path.
+     *
+     * Must be called on the task thread, after this artifact's {@link #getPreWorkerThread()}
+     * actions have run, since it may resolve files. Implementations must not modify artifact
+     * state. Callers are responsible for checking {@link #isEnabled(DeployContext)}.
+     *
+     * @return The planned files, or {@link PlannedFiles#EMPTY} if this artifact copies no files
+     *     or its output cannot be predicted.
+     */
+    default PlannedFiles getPlannedFiles() {
+        return PlannedFiles.EMPTY;
+    }
+
     public default ExtensionContainer getExtensionContainer() {
         if (this instanceof ExtensionAware) {
             return ((ExtensionAware)this).getExtensions();

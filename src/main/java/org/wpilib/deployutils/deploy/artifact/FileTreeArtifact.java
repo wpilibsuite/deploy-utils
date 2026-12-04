@@ -12,6 +12,7 @@ import javax.inject.Inject;
 
 import org.gradle.api.file.FileTree;
 import org.gradle.api.provider.Property;
+import org.wpilib.deployutils.PathUtils;
 import org.wpilib.deployutils.deploy.cache.CacheMethod;
 import org.wpilib.deployutils.deploy.context.DeployContext;
 import org.wpilib.deployutils.deploy.target.RemoteTarget;
@@ -47,11 +48,27 @@ public class FileTreeArtifact extends AbstractArtifact implements CacheableArtif
     }
 
     @Override
+    public PlannedFiles getPlannedFiles() {
+        if (!files.isPresent()) {
+            return PlannedFiles.EMPTY;
+        }
+        String remoteDir = getRemoteDirectory();
+        Map<String, File> planned = new HashMap<>();
+        files.get().visit(details -> {
+            if (!details.isDirectory()) {
+                planned.put(PathUtils.combine(remoteDir, details.getPath()), details.getFile());
+            }
+        });
+        // deleteOldFiles removes every existing file under the directory that is not redeployed
+        Set<String> cleaned = deleteOldFiles.getOrElse(false) ? Set.of(remoteDir) : Set.of();
+        return new PlannedFiles(planned, cleaned);
+    }
+
+    @Override
     public void deploy(DeployContext context) {
         if (files.isPresent()) {
             Map<String, File> f = new HashMap<>();
             Set<String> mkdirs = new HashSet<>();
-            // TODO: we can probably use filevisit in dep root finding.
             files.get().visit(details -> {
                 if (details.isDirectory()) {
                     mkdirs.add(details.getPath());
