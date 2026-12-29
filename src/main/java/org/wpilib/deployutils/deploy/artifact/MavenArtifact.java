@@ -9,8 +9,8 @@ import org.wpilib.deployutils.deploy.target.RemoteTarget;
 
 public class MavenArtifact extends FileArtifact {
 
-    private final Property<Dependency> dependency;
-    private final Property<Configuration> configuration;
+    private final transient Property<Dependency> dependency;
+    private final transient Property<Configuration> configuration;
 
     @Inject
     public MavenArtifact(String name, RemoteTarget target) {
@@ -19,12 +19,8 @@ public class MavenArtifact extends FileArtifact {
         dependency = target.getProject().getObjects().property(Dependency.class);
         configuration = target.getProject().getObjects().property(Configuration.class);
 
-        getPreWorkerThread().add(cfg -> {
-            if (!configuration.isPresent() || !dependency.isPresent()) {
-                return;
-            }
-            getFile().set(configuration.get().getSingleFile());
-        });
+        getFile().convention(target.getProject().provider(() ->
+                configuration.isPresent() && dependency.isPresent() ? configuration.get().getSingleFile() : null));
     }
 
     public Property<Dependency> getDependency() {

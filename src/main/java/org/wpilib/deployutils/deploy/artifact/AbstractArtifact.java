@@ -15,8 +15,8 @@ import org.wpilib.deployutils.deploy.target.location.DeployLocation;
 public abstract class AbstractArtifact implements Artifact {
     private final String name;
     private final RemoteTarget target;
-    private final TaskProvider<ArtifactDeployTask> deployTask;
-    private final TaskProvider<ArtifactDeployTask> standaloneDeployTask;
+    private final transient TaskProvider<ArtifactDeployTask> deployTask;
+    private final transient TaskProvider<ArtifactDeployTask> standaloneDeployTask;
 
     private boolean disabled = false;
 

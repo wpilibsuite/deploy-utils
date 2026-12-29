@@ -9,7 +9,6 @@ import org.wpilib.deployutils.deploy.target.RemoteTarget;
 import org.wpilib.deployutils.log.ETLogger;
 
 import java.io.File;
-import java.util.Optional;
 import java.util.Set;
 
 import javax.inject.Inject;
@@ -19,7 +18,7 @@ public class BinaryLibraryArtifact extends AbstractArtifact implements Cacheable
     private boolean doDeploy = false;
     private final Property<CacheMethod> cacheMethod;
 
-    private NativeBinarySpec binary;
+    private transient NativeBinarySpec binary;
 
     @Inject
     public BinaryLibraryArtifact(String name, RemoteTarget target) {
@@ -27,10 +26,11 @@ public class BinaryLibraryArtifact extends AbstractArtifact implements Cacheable
 
         cacheMethod = target.getProject().getObjects().property(CacheMethod.class);
 
+        var libraries = target.getProject().provider(() -> binary.getLibs().stream()
+                .map(x -> x.getRuntimeFiles()).reduce(FileCollection::plus).orElse(null));
         getPreWorkerThread().add(v -> {
-            Optional<FileCollection> libs = binary.getLibs().stream().map(x -> x.getRuntimeFiles()).reduce((a, b) -> a.plus(b));
-            if (libs.isPresent()) {
-                files = libs.get().getFiles();
+            if (libraries.isPresent()) {
+                files = libraries.get().getFiles();
                 doDeploy = true;
             }
         });

@@ -19,7 +19,7 @@ public class JavaJarArtifact extends FileArtifact {
         dependsOn(jarProvider);
     }
 
-    private final Property<Jar> jarProvider;
+    private final transient Property<Jar> jarProvider;
 
     public Provider<Jar> getJarProvider() {
         return jarProvider;

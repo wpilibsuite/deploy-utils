@@ -5,9 +5,7 @@ import java.util.function.Consumer;
 import javax.inject.Inject;
 
 import org.gradle.api.DefaultTask;
-import org.gradle.api.GradleException;
 import org.gradle.api.provider.Property;
-import org.gradle.api.tasks.Input;
 import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.workers.WorkerExecutor;
@@ -25,36 +23,30 @@ public abstract class TargetDiscoveryTask extends DefaultTask implements Consume
     @Inject
     public abstract WorkerExecutor getWorkerExecutor();
 
-    private DeployContext activeContext;
-
     private RemoteTarget target;
 
     public void setTarget(RemoteTarget target) {
         this.target = target;
     }
 
-    @Input
+    @Internal
     public RemoteTarget getTarget() {
         return target;
     }
 
     @Internal
     public boolean isAvailable() {
-        return activeContext != null;
+        return getStorageService().get().getContext(target.getDiscoveryPath()) != null;
     }
 
     @Internal
     public DeployContext getActiveContext() {
-        if (activeContext != null) {
-            return activeContext;
-        } else {
-            throw new GradleException("Target " + target.getName() + " is not available");
-        }
+        return target.getActiveContext();
     }
 
     @Override
     public void accept(DeployContext ctx) {
-        this.activeContext = ctx;
+        getStorageService().get().setContext(target.getDiscoveryPath(), ctx);
     }
 
     @TaskAction

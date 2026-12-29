@@ -43,7 +43,7 @@ public abstract class TargetDiscoveryWorker implements WorkAction<TargetDiscover
 
         startTime = System.nanoTime();
 
-        Collection<DeployLocation> locSet = target.getLocations();
+        Collection<DeployLocation> locSet = target.getDeploymentLocations();
         Set<DiscoveryAction> actions = new HashSet<>(locSet.size());
         for (DeployLocation deployLocation : locSet) {
             actions.add(deployLocation.createAction());
@@ -64,6 +64,7 @@ public abstract class TargetDiscoveryWorker implements WorkAction<TargetDiscover
             }
             failed(ex, callback, target);
         } finally {
+            exec.shutdownNow();
             if (log.backingLogger().isInfoEnabled()) {
                 List<DiscoveryFailedException> ex = new ArrayList<>();
                 for (DiscoveryAction action : actions) {
