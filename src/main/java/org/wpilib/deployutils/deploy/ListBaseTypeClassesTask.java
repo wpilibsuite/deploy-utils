@@ -1,23 +1,25 @@
 package org.wpilib.deployutils.deploy;
 
-import java.util.Set;
+import java.util.List;
 
 import org.gradle.api.DefaultTask;
 import org.gradle.api.internal.PolymorphicDomainObjectContainerInternal;
+import org.gradle.api.provider.Provider;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.api.tasks.UntrackedTask;
-import org.wpilib.deployutils.deploy.cache.CacheMethod;
-import org.wpilib.deployutils.deploy.target.RemoteTarget;
 
 @UntrackedTask(because = "Helper task")
 public class ListBaseTypeClassesTask extends DefaultTask {
-    private DeployExtension extension;
+    private Provider<List<String>> targets;
+    private Provider<List<String>> cache;
 
     public void setExtension(DeployExtension extension) {
-        this.extension = extension;
+        targets = getProject().provider(() -> ((PolymorphicDomainObjectContainerInternal<?>) extension.getTargets())
+                .getCreateableTypes().stream().map(Class::getSimpleName).toList());
+        cache = getProject().provider(() -> ((PolymorphicDomainObjectContainerInternal<?>) extension.getCache())
+                .getCreateableTypes().stream().map(Class::getSimpleName).toList());
     }
 
-    @SuppressWarnings("unchecked")
     @TaskAction
     public void execute() {
 
@@ -25,22 +27,12 @@ public class ListBaseTypeClassesTask extends DefaultTask {
 
         getLogger().lifecycle("Target Type Classes (getTargetTypeClass):");
 
-        PolymorphicDomainObjectContainerInternal<RemoteTarget> internalTargets =
-            (PolymorphicDomainObjectContainerInternal<RemoteTarget>) extension.getTargets();
-        Set<? extends java.lang.Class<? extends RemoteTarget>> targetTypeSet = internalTargets.getCreateableTypes();
-        for (Class<? extends RemoteTarget> targetType : targetTypeSet) {
-            getLogger().lifecycle("\t{}", targetType.getSimpleName());
-        }
+        targets.get().forEach(name -> getLogger().lifecycle("\t{}", name));
 
         getLogger().lifecycle("");
         getLogger().lifecycle("Cache Method Type Classes (getCacheTypeClass):");
 
-        PolymorphicDomainObjectContainerInternal<CacheMethod> internalCache =
-            (PolymorphicDomainObjectContainerInternal<CacheMethod>) extension.getCache();
-        Set<? extends java.lang.Class<? extends CacheMethod>> cacheTypeSet = internalCache.getCreateableTypes();
-        for (Class<? extends CacheMethod> cacheType : cacheTypeSet) {
-            getLogger().lifecycle("\t{}", cacheType.getSimpleName());
-        }
+        cache.get().forEach(name -> getLogger().lifecycle("\t{}", name));
 
     }
 }

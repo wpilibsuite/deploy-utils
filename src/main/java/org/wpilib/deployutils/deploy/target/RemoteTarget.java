@@ -1,11 +1,13 @@
 package org.wpilib.deployutils.deploy.target;
 
+import java.util.List;
 import java.util.Set;
 import java.util.function.Predicate;
 
 import javax.inject.Inject;
 
 import org.gradle.api.ExtensiblePolymorphicDomainObjectContainer;
+import org.gradle.api.GradleException;
 import org.gradle.api.Named;
 import org.gradle.api.Project;
 import org.gradle.api.Task;
@@ -26,15 +28,19 @@ import org.wpilib.deployutils.deploy.target.location.DeployLocation;
 public class RemoteTarget implements Named {
     private final Logger log;
     private final String name;
-    private final Project project;
-    private final TaskProvider<ListTypeClassesTask> listTypeClassesTask;
+    // The Gradle model is used only for configuration. Workers receive the
+    // configured locations and resolve the live session through StorageService.
+    private final transient Project project;
+    private final String discoveryPath;
+    private final Provider<List<DeployLocation>> deploymentLocations;
+    private final transient TaskProvider<ListTypeClassesTask> listTypeClassesTask;
 
-    private final TaskProvider<Task> deployTask;
-    private final TaskProvider<Task> standaloneDeployTask;
-    private final TaskProvider<TargetDiscoveryTask> targetDiscoveryTask;
+    private final transient TaskProvider<Task> deployTask;
+    private final transient TaskProvider<Task> standaloneDeployTask;
+    private final transient TaskProvider<TargetDiscoveryTask> targetDiscoveryTask;
     private final Property<String> targetPlatform;
-    private final ExtensiblePolymorphicDomainObjectContainer<Artifact> artifacts;
-    private final ExtensiblePolymorphicDomainObjectContainer<DeployLocation> locations;
+    private final transient ExtensiblePolymorphicDomainObjectContainer<Artifact> artifacts;
+    private final transient ExtensiblePolymorphicDomainObjectContainer<DeployLocation> locations;
     private final Provider<StorageService> storageServiceProvider;
 
     public Provider<StorageService> getStorageServiceProvider() {
@@ -84,6 +90,8 @@ public class RemoteTarget implements Named {
         artifacts = project.getObjects().polymorphicDomainObjectContainer(Artifact.class);
         this.dry = DeployUtils.isDryRun(project);
         locations = project.getObjects().polymorphicDomainObjectContainer(DeployLocation.class);
+        deploymentLocations = project.provider(() -> List.copyOf(locations));
+        discoveryPath = project.absoluteProjectPath("discover" + name);
         log = Logging.getLogger(toString());
         deployTask = project.getTasks().register("deploy" + name, task -> {
             task.setGroup("DeployUtils");
@@ -106,6 +114,22 @@ public class RemoteTarget implements Named {
             task.setTarget(this);
         });
         de.getListTypeClassesTask().configure(x -> x.dependsOn(listTypeClassesTask));
+    }
+
+    public List<DeployLocation> getDeploymentLocations() {
+        return deploymentLocations.get();
+    }
+
+    public String getDiscoveryPath() {
+        return discoveryPath;
+    }
+
+    public DeployContext getActiveContext() {
+        DeployContext context = storageServiceProvider.get().getContext(discoveryPath);
+        if (context == null) {
+            throw new GradleException("Target " + name + " is not available");
+        }
+        return context;
     }
 
     public TaskProvider<ListTypeClassesTask> getListTypeClassesTask() {

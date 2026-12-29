@@ -4,6 +4,7 @@ import java.io.File;
 
 import javax.inject.Inject;
 
+import org.gradle.api.file.FileTree;
 import org.gradle.api.provider.Property;
 import org.gradle.api.provider.Provider;
 import org.gradle.api.tasks.util.PatternFilterable;
@@ -30,6 +31,8 @@ public class NativeExecutableArtifact extends AbstractArtifact implements Cachea
             return (InstallExecutable)binarySpec.get().getTasks().getInstall();
         });
 
+        executable = target.getProject().provider(() -> installTaskProvider.get().getExecutableFile().get().getAsFile());
+        libraries = target.getProject().provider(() -> installTaskProvider.get().getLibs().getAsFileTree().matching(libraryFilter));
         dependsOn(installTaskProvider);
     }
 
@@ -47,7 +50,7 @@ public class NativeExecutableArtifact extends AbstractArtifact implements Cachea
         return filename;
     }
 
-    private Property<NativeExecutableBinarySpec> binarySpec;
+    private final transient Property<NativeExecutableBinarySpec> binarySpec;
 
     public Property<NativeExecutableBinarySpec> getBinary() {
         return binarySpec;
@@ -71,21 +74,20 @@ public class NativeExecutableArtifact extends AbstractArtifact implements Cachea
         return libraryFilter;
     }
 
-    private final Provider<InstallExecutable> installTaskProvider;
+    private final transient Provider<InstallExecutable> installTaskProvider;
+    private final Provider<File> executable;
+    private final Provider<FileTree> libraries;
 
     public Provider<InstallExecutable> getInstallTaskProvider() {
         return installTaskProvider;
     }
 
     protected File getDeployedFile() {
-        InstallExecutable install = (InstallExecutable)binarySpec.get().getTasks().getInstall();
-        return install.getExecutableFile().get().getAsFile();
+        return executable.get();
     }
 
     @Override
     public void deploy(DeployContext context) {
-        InstallExecutable install = (InstallExecutable)binarySpec.get().getTasks().getInstall();
-
         CacheMethod cm = cacheMethod.getOrElse(null);
 
         File exeFile = getDeployedFile();
@@ -96,7 +98,7 @@ public class NativeExecutableArtifact extends AbstractArtifact implements Cachea
             if (libraryDirectory.isPresent()) {
                 libCtx = context.subContext(libraryDirectory.get());
             }
-            var libFiles = install.getLibs().getAsFileTree().matching(libraryFilter).getFiles();
+            var libFiles = libraries.get().getFiles();
             libCtx.put(libFiles, cm);
         }
     }

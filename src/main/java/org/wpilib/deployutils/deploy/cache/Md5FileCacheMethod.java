@@ -23,8 +23,8 @@ import javax.inject.Inject;
 public class Md5FileCacheMethod extends AbstractCacheMethod {
     private Logger log = Logging.getLogger(Md5SumCacheMethod.class);
     private int csI = 0;
-    private Gson gson = new Gson();
-    private Type mapType = new TypeToken<Map<String, String>>(){}.getType();
+    private static final Gson GSON = new Gson();
+    private static final Type MAP_TYPE = new TypeToken<Map<String, String>>(){}.getType();
 
     @Inject
     public Md5FileCacheMethod(String name) {
@@ -38,7 +38,7 @@ public class Md5FileCacheMethod extends AbstractCacheMethod {
 
     private Map<String, String> getRemoteCache(DeployContext ctx) {
         String remote_cache = ctx.execute("cat cache.md5 2> /dev/null || echo '{}'").getResult();
-        return gson.fromJson(remote_cache, mapType);
+        return GSON.fromJson(remote_cache, MAP_TYPE);
     }
 
     public Map<String, String> localChecksumsMap(Map<String, File> files) {
@@ -74,14 +74,14 @@ public class Md5FileCacheMethod extends AbstractCacheMethod {
 
         if (log.isDebugEnabled()) {
             log.debug("Remote Cache " + cs + ":");
-            log.debug(gson.toJson(remote_md5, mapType));
+            log.debug(GSON.toJson(remote_md5, MAP_TYPE));
         }
 
         Map<String, String> local_md5 = localChecksumsMap(files);
 
         if (log.isDebugEnabled()) {
             log.debug("Local JSON Cache " + cs + ":");
-            log.debug(gson.toJson(local_md5, mapType));
+            log.debug(GSON.toJson(local_md5, MAP_TYPE));
         }
 
         Set<String> needs_update = files.keySet().stream().filter(name -> {
@@ -90,7 +90,7 @@ public class Md5FileCacheMethod extends AbstractCacheMethod {
         }).collect(Collectors.toSet());
 
         if (needs_update.size() > 0) {
-            context.execute("echo '" + gson.toJson(local_md5, mapType) + "' > cache.md5");
+            context.execute("echo '" + GSON.toJson(local_md5, MAP_TYPE) + "' > cache.md5");
         }
 
         if (logger != null) {

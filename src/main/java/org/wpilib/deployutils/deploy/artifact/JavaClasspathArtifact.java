@@ -3,7 +3,6 @@ package org.wpilib.deployutils.deploy.artifact;
 import javax.inject.Inject;
 
 import org.gradle.api.artifacts.Configuration;
-import org.gradle.api.file.ProjectLayout;
 import org.gradle.api.provider.Property;
 import org.gradle.api.provider.Provider;
 import org.gradle.jvm.tasks.Jar;
@@ -21,25 +20,21 @@ public class JavaClasspathArtifact extends FileTreeArtifact {
         dependsOn(configurationProperty);
         dependsOn(jarProperty);
 
-        ProjectLayout projectLayout = target.getProject().getLayout();
-
-        getPreWorkerThread().add(cfg -> {
+        getFiles().convention(target.getProject().provider(() -> {
             if (!configurationProperty.isPresent() || !jarProperty.isPresent()) {
-                return;
+                return null;
             }
-            var fileTree = configurationProperty.get().resolve();
-            var files = projectLayout.files(fileTree).plus(jarProperty.get().getOutputs().getFiles());
-            getFiles().set(files.getAsFileTree());
-        });
+            return configurationProperty.get().plus(jarProperty.get().getOutputs().getFiles()).getAsFileTree();
+        }));
     }
 
-    private final Property<Configuration> configurationProperty;
+    private final transient Property<Configuration> configurationProperty;
 
     public Provider<Configuration> getConfigurationProvider() {
         return configurationProperty;
     }
 
-    private final Property<Jar> jarProperty;
+    private final transient Property<Jar> jarProperty;
 
     public Provider<Jar> getJarProvider() {
         return jarProperty;

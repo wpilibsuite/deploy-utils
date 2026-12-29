@@ -7,7 +7,6 @@ import org.gradle.api.DefaultTask;
 import org.gradle.api.logging.Logger;
 import org.gradle.api.logging.Logging;
 import org.gradle.api.provider.Property;
-import org.gradle.api.tasks.Input;
 import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.workers.WorkerExecutor;
@@ -20,9 +19,9 @@ public abstract class ArtifactDeployTask extends DefaultTask {
     @Inject
     public abstract WorkerExecutor getWorkerExecutor();
 
-    @Input
+    @Internal
     public abstract Property<RemoteTarget> getTarget();
-    @Input
+    @Internal
     public abstract Property<Artifact> getArtifact();
 
     @Internal
@@ -41,7 +40,7 @@ public abstract class ArtifactDeployTask extends DefaultTask {
             toExecute.execute(artifact);
         }
 
-        DeployContext ctx = target.getTargetDiscoveryTask().get().getActiveContext();
+        DeployContext ctx = target.getActiveContext();
         int index = storageService.submitDeployStorage(ctx, artifact);
         getWorkerExecutor().noIsolation().submit(ArtifactDeployWorker.class, config -> {
             config.getStorageService().set(getStorageService());

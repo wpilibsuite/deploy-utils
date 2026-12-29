@@ -39,6 +39,22 @@ public abstract class StorageService implements BuildService<BuildServiceParamet
         public final Consumer<DeployContext> contextSet;
     }
 
+    // Task instances are isolated on a configuration cache hit. Only the service
+    // owns the live contexts, keyed by the discovery task path for this build.
+    private final ConcurrentMap<String, DeployContext> contexts = new ConcurrentHashMap<>();
+
+    public void setContext(String path, DeployContext context) {
+        if (context == null) {
+            contexts.remove(path);
+        } else {
+            contexts.put(path, context);
+        }
+    }
+
+    public DeployContext getContext(String path) {
+        return contexts.get(path);
+    }
+
     private final AtomicInteger hashIndex;
     private final ConcurrentMap<Integer, DeployStorage> deployerStorage;
     private final ConcurrentMap<Integer, DiscoveryStorage> discoveryStorage;
@@ -87,6 +103,7 @@ public abstract class StorageService implements BuildService<BuildServiceParamet
 
     @Override
     public void close() {
+        contexts.clear();
         deployerStorage.clear();
         discoveryStorage.clear();
         for (SessionController sessionController : sessions) {
